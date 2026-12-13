@@ -1,5 +1,5 @@
 /* CIXCIY frontend demo — vanilla JS. ALL DATA IS DEMO. See README for backend integration points. */
-const tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();} // TODO: Telegram init data -> backend auth
+const tg=window.Telegram&&window.Telegram.WebApp;if(tg&&tg.ready){tg.ready();tg.expand&&tg.expand();} // TODO: Telegram init data -> backend auth
 const $=(q)=>document.querySelector(q),fmt=n=>Math.round(n).toLocaleString('en-US'),f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 /* ---- Level table: 300 levels. Anchors = your reference rows (L1-14, L101-108, L201-208); everything else is a demo estimate ---- */
 const R1=[[1,0,600],[2,116,690],[3,533,854],[4,1300,1066],[5,2447,1317],[6,3999,1602],[7,5972,1918],[8,8383,2260],[9,11245,2629],[10,14572,3021],[11,18373,3435],[12,22659,3871],[13,27440,4327],[14,32723,4802]];
@@ -22,8 +22,8 @@ const TABS=['home','levels','tasks','market','crew','wallet'],NAMES={home:'Home'
 const now=()=>Date.now(),day=()=>new Date().toDateString();
 const def={wallet:false,onchain:14572,app:12840.5,start:now()-3.2*36e5,checkin:null,tasks:{},acts:[
 {t:'Mining reward',a:'+3,021.00',s:'Completed',d:'Today'},{t:'Daily check-in',a:'+50.00',s:'Completed',d:'Yesterday'},{t:'Task reward',a:'+250.00',s:'Completed',d:'2 days ago'},{t:'Deposit',a:'+1,000.00',s:'Pending',d:'3 days ago'},{t:'Withdrawal',a:'-500.00',s:'Failed',d:'5 days ago'}],wd:[{a:500,s:'Failed',d:'5 days ago'}],read:false};
-let S=Object.assign({},def,JSON.parse(localStorage.getItem('cxy')||'{}')),tab='home',lf='all',lq='',pg=1;
-const save=()=>localStorage.setItem('cxy',JSON.stringify(S));
+let S=Object.assign({},def,(()=>{try{return JSON.parse(localStorage.getItem('cxy')||'{}')}catch(_){return{}}})()),tab='home',lf='all',lq='',pg=1;
+const save=()=>{try{localStorage.setItem('cxy',JSON.stringify(S))}catch(_){}};
 const hold=()=>S.wallet?S.onchain:0;
 const lvl=()=>{let r=LV[0];for(const l of LV)if(l.h<=hold())r=l;return r;};
 const rate=()=>lvl().d/24;
@@ -76,6 +76,8 @@ wallet(){const u=unc();return `<h2>Wallet</h2><div class="card"><span class="mut
 const M={pay:'TON',amt:''};
 function mkLevels(){const q=+lq,c=lvl().n,L=LV.filter(l=>(lf=='all'||lgOf(l.n)==lf)&&(!lq||l.n==q)),pc=Math.max(1,Math.ceil(L.length/20));pg=Math.min(Math.max(pg,1),pc);const s=(pg-1)*20,v=L.slice(s,s+20),g0=Math.max(1,Math.min(pg-2,pc-4)),pn=[];for(let i=g0;i<=Math.min(pc,g0+4);i++)pn.push(i);
 $('#ll').innerHTML=(v.length?`<div class="th"><span>Level</span><span>Wallet hold</span><span>CXY / day</span></div>`+v.map(l=>`<button class="lv ${l.n==c?'cur':''}" style="--c:${LG[lgOf(l.n)].c}" data-a="ld" data-v="${l.n}"><div class="n">${l.n}</div><div class="col" style="flex:1"><b>${fmt(l.h)}</b><small>CXY</small></div><div class="col" style="align-items:flex-end"><b class="gr">${fmt(l.d)}</b><small>${f2(l.d/24)} / h</small></div><span class="cv">›</span></button>`).join('')+`<div class="pg"><button data-a="pg" data-v="${pg-1}" ${pg<2?'disabled':''}>←</button>${pn.map(i=>`<button class="${i==pg?'on':''}" data-a="pg" data-v="${i}">${i}</button>`).join('')}<button data-a="pg" data-v="${pg+1}" ${pg>=pc?'disabled':''}>→</button></div><div class="mut" style="text-align:center">Levels ${s+1}–${s+v.length} of ${L.length}</div>`:'<p class="mut">No level matches. Enter a number from 1 to 300.</p>');}
+function render(){$('#nav').innerHTML='<div>'+TABS.map(t=>`<button class="${t==tab?'on':''}" data-a="tab" data-v="${t}" aria-label="${NAMES[t]}">${ic(t)}${NAMES[t]}</button>`).join('')+'</div>';
+$('#view').innerHTML=P[tab]();$('#dot').style.display=S.read?'none':'block';$('#plv').textContent='Level '+lvl().n;if(tab=='levels')mkLevels();if(tab=='market')calc();window.scrollTo(0,0);}
 function calc(){const a=parseFloat(M.amt)||0,b=M.pay=='TON',r=b?a*RATE:a/RATE,fee=r*FEE;$('#rcv').textContent=f2(Math.max(0,r-fee));return r-fee;}
 function ld(n){const l=LV[n-1],g=LG[lgOf(n)],c=lvl();modal(`<h3 style="color:${g.c}">Level ${n} · ${g.n}</h3><div class="item"><span class="mut">Required on-chain CXY</span><b>${fmt(l.h)}</b></div><div class="item"><span class="mut">Mining / day</span><b>${fmt(l.d)} CXY</b></div><div class="item"><span class="mut">Mining / hour</span><b>${f2(l.d/24)} CXY</b></div><div class="item"><span class="mut">Status</span><b>${n==c.n?'Your level':n<c.n?'Unlocked':fmt(l.h-hold())+' CXY to go'}</b></div>${!ANCH.has(n)?'<div class="demo">Interpolated demo estimate.</div>':''}<button class="btn w" data-a="close">Close</button>`);}
 function review(){const a=parseFloat(M.amt)||0;if(a<=0)return toast('Enter an amount to swap');const b=M.pay=='TON',r=calc();modal(`<h3>Confirm swap (demo)</h3><div class="item"><span class="mut">You pay</span><b>${f2(a)} ${M.pay}</b></div><div class="item"><span class="mut">You receive</span><b>≈ ${f2(r)} ${b?'CXY':'TON'}</b></div><div class="item"><span class="mut">Rate (demo)</span><b>1 TON = ${RATE} CXY</b></div><div class="item"><span class="mut">Fee / slippage</span><b>0.3% / 0.5% (demo)</b></div><div class="demo">Preview only. No transaction is sent.</div><div class="grid2"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="confirm">Confirm</button></div>`);}
