@@ -1,11 +1,19 @@
 /* CIXCIY frontend demo — vanilla JS. ALL DATA IS DEMO. See README for backend integration points. */
 const tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();} // TODO: Telegram init data -> backend auth
 const $=(q)=>document.querySelector(q),fmt=n=>Math.round(n).toLocaleString('en-US'),f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-/* ---- Level table: 1-14 from reference, 15-500 generated DEMO estimates (not final tokenomics) ---- */
-const REF=[[1,0,600],[2,116,690],[3,533,854],[4,1300,1066],[5,2447,1317],[6,3999,1602],[7,5972,1918],[8,8383,2260],[9,11245,2629],[10,14572,3021],[11,18373,3435],[12,22659,3871],[13,27440,4327],[14,32723,4802]];
-const LV=REF.map(r=>({n:r[0],h:r[1],d:r[2]}));
-{let dl=5283,di=475;for(let n=15;n<=500;n++){dl+=520;di+=3;const p=LV[n-2];LV.push({n,h:p.h+dl,d:p.d+di});}}
-const LG=[{n:'Quantum Initiate',c:'#55DDFF'},{n:'Photon Vanguard',c:'#168BD1'},{n:'Nebula Sentinel',c:'#8065C9'},{n:'Singularity Warden',c:'#FF7ACB'},{n:'Cosmic Sovereign',c:'#FFC857'}];
+/* ---- Level table: 300 levels. Anchors = your reference rows (L1-14, L101-108, L201-208); everything else is a demo estimate ---- */
+const R1=[[1,0,600],[2,116,690],[3,533,854],[4,1300,1066],[5,2447,1317],[6,3999,1602],[7,5972,1918],[8,8383,2260],[9,11245,2629],[10,14572,3021],[11,18373,3435],[12,22659,3871],[13,27440,4327],[14,32723,4802]];
+const R2=[[101,2911916,90258],[102,2976362,91606],[103,3041580,92961],[104,3107568,94323],[105,3174331,95691],[106,3241867,97066],[107,3310181,98447],[108,3379272,99835]];
+const R3=[[201,13379651,254191],[202,13527269,256095],[203,13675771,258004],[204,13825157,259918],[205,13975430,261836],[206,14126588,263760],[207,14278635,265688],[208,14431569,267620]];
+const H=[],D=[],ANCH=new Set();[R1,R2,R3].forEach(r=>r.forEach(x=>{H[x[0]]=x[1];D[x[0]]=x[2];ANCH.add(x[0]);}));
+const hm=(x0,x1,y0,y1,m0,m1,x)=>{const h=x1-x0,t=(x-x0)/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*y0+(t3-2*t2+t)*h*m0+(3*t2-2*t3)*y1+(t3-t2)*h*m1;};
+/* bridge(): smooth cubic curve through the per-level step sizes between two known blocks, scaled so it lands exactly on the next anchor */
+function bridge(X,p,q){const y0=X[p]-X[p-1],y1=X[q+1]-X[q],m0=y0-(X[p-1]-X[p-2]),m1=X[q+2]-X[q+1]-y1,r=[];let s=0;for(let n=p+1;n<=q;n++){const v=hm(p,q+1,y0,y1,m0,m1,n);r.push(v);s+=v;}const k=(X[q]-X[p])/s;let a=X[p];r.forEach((v,i)=>{a+=v*k;if(p+1+i<q)X[p+1+i]=a;});}
+/* tail(): continue the trend past the last anchor; c = change of step growth per level */
+function tail(X,p,q,c){let d=X[p]-X[p-1],sl=((X[p]-X[p-1])-(X[p-6]-X[p-7]))/6;for(let n=p+1;n<=q;n++){sl+=c;d+=sl;X[n]=X[n-1]+d;}}
+bridge(H,14,101);bridge(D,14,101);bridge(H,108,201);bridge(D,108,201);tail(H,208,300,1.15);tail(D,208,300,-0.021);
+const MAXL=300,LV=H.slice(1).map((h,i)=>({n:i+1,h:Math.round(h),d:Math.round(D[i+1])}));
+const LG=[{n:'Quantum Initiate',c:'#55DDFF'},{n:'Photon Vanguard',c:'#168BD1'},{n:'Nebula Sentinel',c:'#8065C9'}];
 const lgOf=n=>Math.ceil(n/100)-1,LINK='https://t.me/CIXCIY_bot?start=ref_demo123',CHECKIN=50,MAXH=8,RATE=250,FEE=0.003;
 const ICO={home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',levels:'<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',tasks:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>',market:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',crew:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M17 5a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.6"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10V7a2 2 0 012-2h11M16 14h2"/>',tg:'<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
@@ -14,7 +22,7 @@ const TABS=['home','levels','tasks','market','crew','wallet'],NAMES={home:'Home'
 const now=()=>Date.now(),day=()=>new Date().toDateString();
 const def={wallet:false,onchain:14572,app:12840.5,start:now()-3.2*36e5,checkin:null,tasks:{},acts:[
 {t:'Mining reward',a:'+3,021.00',s:'Completed',d:'Today'},{t:'Daily check-in',a:'+50.00',s:'Completed',d:'Yesterday'},{t:'Task reward',a:'+250.00',s:'Completed',d:'2 days ago'},{t:'Deposit',a:'+1,000.00',s:'Pending',d:'3 days ago'},{t:'Withdrawal',a:'-500.00',s:'Failed',d:'5 days ago'}],wd:[{a:500,s:'Failed',d:'5 days ago'}],read:false};
-let S=Object.assign({},def,JSON.parse(localStorage.getItem('cxy')||'{}')),tab='home',lf='all',lq='';
+let S=Object.assign({},def,JSON.parse(localStorage.getItem('cxy')||'{}')),tab='home',lf='all',lq='',pg=1;
 const save=()=>localStorage.setItem('cxy',JSON.stringify(S));
 const hold=()=>S.wallet?S.onchain:0;
 const lvl=()=>{let r=LV[0];for(const l of LV)if(l.h<=hold())r=l;return r;};
@@ -44,8 +52,8 @@ return `<section class="card"><span class="mut">Total app balance</span><div cla
 <div class="grid2"><button class="q" data-a="tab" data-v="tasks">${ic('tasks')}<b>Tasks & rewards</b></button><button class="q" data-a="tab" data-v="levels">${ic('levels')}<b>Levels</b></button><button class="q" data-a="tab" data-v="crew">${ic('crew')}<b>Invite your crew</b></button><button class="q" data-a="tab" data-v="market">${ic('market')}<b>Market</b></button></div>`;},
 levels(){const l=lvl(),nx=LV[l.n]||l,pr=nx===l?100:Math.min(100,(hold()-l.h)/(nx.h-l.h)*100);
 return `<h2>Levels</h2><div class="card"><div class="row"><b>Your level: ${l.n}</b><button class="btn sm" data-a="mine">Your level</button></div><div class="bar"><i style="width:${pr}%"></i></div><span class="mut">${fmt(Math.max(0,nx.h-hold()))} CXY on-chain needed for level ${nx.n}</span></div>
-<div class="demo">Levels 1–14 follow the reference table. Levels 15–500 are generated demo estimates, not final tokenomics. Only verified on-chain CXY counts.</div>
-<input id="lq" type="search" inputmode="numeric" placeholder="Search level 1–500" value="${lq}" style="margin-bottom:10px"><div class="chips">${['all',0,1,2,3,4].map(k=>`<button class="chip ${lf==k?'on':''}" data-a="lf" data-v="${k}">${k=='all'?'All':'League '+(k+1)}</button>`).join('')}</div><div id="ll"></div>`;},
+<div class="demo">300 levels in 3 leagues. Levels 1–14, 101–108 and 201–208 follow your reference rows; all others are interpolated/extrapolated demo estimates, not final tokenomics. Only verified on-chain CXY counts.</div>
+<input id="lq" type="search" inputmode="numeric" placeholder="Find a level · 1–300" value="${lq}" style="margin-bottom:10px"><div class="chips">${['all',0,1,2].map(k=>`<button class="chip ${lf==k?'on':''}" data-a="lf" data-v="${k}">${k=='all'?'All':'League '+(k+1)}</button>`).join('')}</div><div id="ll"></div>`;},
 tasks(){const done=S.checkin===day(),mid=new Date();mid.setHours(24,0,0,0);
 return `<h2>Tasks & rewards</h2><div class="card"><div class="row"><div class="col"><h3>Daily check-in</h3><span class="mut">Same reward for every user: ${CHECKIN} CXY</span></div>${status(done?'Completed':'Pending').replace('Pending','Unclaimed')}</div><div class="row" style="margin-top:12px"><span class="mut" id="cd">${done?'Next check-in in …':'Available now'}</span><button class="btn" data-a="checkin" ${done?'disabled':''}>${done?'Claimed':'Claim '+CHECKIN}</button></div></div>
 <div class="demo">Task verification is not connected to a backend yet — Verify simulates a successful check.</div>
@@ -66,15 +74,10 @@ wallet(){const u=unc();return `<h2>Wallet</h2><div class="card"><span class="mut
 <h3 style="margin:14px 2px 6px">Recent activity</h3><div class="card">${actList(S.acts.slice(0,8))}</div><h3 style="margin:14px 2px 6px">Withdrawal history</h3><div class="card">${S.wd.map(w=>`<div class="item"><div class="col"><b>${fmt(w.a)} CXY</b><span class="mut">${w.d}</span></div>${status(w.s)}</div>`).join('')}</div>`;}
 };
 const M={pay:'TON',amt:''};
-function mkLevels(){const q=+lq,c=lvl().n;let h='',last=-1;
-for(const l of LV){const g=lgOf(l.n);if(lf!='all'&&g!=lf)continue;if(lq&&l.n!=q)continue;
-if(g!=last){last=g;h+=`<div class="lgh" style="--c:${LG[g].c}">League ${g+1} · ${LG[g].n} · Levels ${g*100+1}–${g*100+100}</div>`;}
-h+=`<button class="lv ${l.n==c?'cur':''}" style="--c:${LG[g].c}" data-a="ld" data-v="${l.n}" id="lv${l.n}"><div class="n">${l.n}</div><div class="col"><b>${fmt(l.h)} CXY</b><small>${fmt(l.d)}/day · ${f2(l.d/24)}/hr</small></div>${l.n==c?'<span class="pill cy">You</span>':''}</button>`;}
-$('#ll').innerHTML=h||'<p class="mut">No level matches. Enter a number from 1 to 500.</p>';}
-function render(){$('#nav').innerHTML='<div>'+TABS.map(t=>`<button class="${t==tab?'on':''}" data-a="tab" data-v="${t}" aria-label="${NAMES[t]}">${ic(t)}${NAMES[t]}</button>`).join('')+'</div>';
-$('#view').innerHTML=P[tab]();$('#dot').style.display=S.read?'none':'block';$('#plv').textContent='Level '+lvl().n;if(tab=='levels')mkLevels();if(tab=='market')calc();window.scrollTo(0,0);}
+function mkLevels(){const q=+lq,c=lvl().n,L=LV.filter(l=>(lf=='all'||lgOf(l.n)==lf)&&(!lq||l.n==q)),pc=Math.max(1,Math.ceil(L.length/20));pg=Math.min(Math.max(pg,1),pc);const s=(pg-1)*20,v=L.slice(s,s+20),g0=Math.max(1,Math.min(pg-2,pc-4)),pn=[];for(let i=g0;i<=Math.min(pc,g0+4);i++)pn.push(i);
+$('#ll').innerHTML=(v.length?`<div class="th"><span>Level</span><span>Wallet hold</span><span>CXY / day</span></div>`+v.map(l=>`<button class="lv ${l.n==c?'cur':''}" style="--c:${LG[lgOf(l.n)].c}" data-a="ld" data-v="${l.n}"><div class="n">${l.n}</div><div class="col" style="flex:1"><b>${fmt(l.h)}</b><small>CXY</small></div><div class="col" style="align-items:flex-end"><b class="gr">${fmt(l.d)}</b><small>${f2(l.d/24)} / h</small></div><span class="cv">›</span></button>`).join('')+`<div class="pg"><button data-a="pg" data-v="${pg-1}" ${pg<2?'disabled':''}>←</button>${pn.map(i=>`<button class="${i==pg?'on':''}" data-a="pg" data-v="${i}">${i}</button>`).join('')}<button data-a="pg" data-v="${pg+1}" ${pg>=pc?'disabled':''}>→</button></div><div class="mut" style="text-align:center">Levels ${s+1}–${s+v.length} of ${L.length}</div>`:'<p class="mut">No level matches. Enter a number from 1 to 300.</p>');}
 function calc(){const a=parseFloat(M.amt)||0,b=M.pay=='TON',r=b?a*RATE:a/RATE,fee=r*FEE;$('#rcv').textContent=f2(Math.max(0,r-fee));return r-fee;}
-function ld(n){const l=LV[n-1],g=LG[lgOf(n)],c=lvl();modal(`<h3 style="color:${g.c}">Level ${n} · ${g.n}</h3><div class="item"><span class="mut">Required on-chain CXY</span><b>${fmt(l.h)}</b></div><div class="item"><span class="mut">Mining / day</span><b>${fmt(l.d)} CXY</b></div><div class="item"><span class="mut">Mining / hour</span><b>${f2(l.d/24)} CXY</b></div><div class="item"><span class="mut">Status</span><b>${n==c.n?'Your level':n<c.n?'Unlocked':fmt(l.h-hold())+' CXY to go'}</b></div>${n>14?'<div class="demo">Generated demo estimate.</div>':''}<button class="btn w" data-a="close">Close</button>`);}
+function ld(n){const l=LV[n-1],g=LG[lgOf(n)],c=lvl();modal(`<h3 style="color:${g.c}">Level ${n} · ${g.n}</h3><div class="item"><span class="mut">Required on-chain CXY</span><b>${fmt(l.h)}</b></div><div class="item"><span class="mut">Mining / day</span><b>${fmt(l.d)} CXY</b></div><div class="item"><span class="mut">Mining / hour</span><b>${f2(l.d/24)} CXY</b></div><div class="item"><span class="mut">Status</span><b>${n==c.n?'Your level':n<c.n?'Unlocked':fmt(l.h-hold())+' CXY to go'}</b></div>${!ANCH.has(n)?'<div class="demo">Interpolated demo estimate.</div>':''}<button class="btn w" data-a="close">Close</button>`);}
 function review(){const a=parseFloat(M.amt)||0;if(a<=0)return toast('Enter an amount to swap');const b=M.pay=='TON',r=calc();modal(`<h3>Confirm swap (demo)</h3><div class="item"><span class="mut">You pay</span><b>${f2(a)} ${M.pay}</b></div><div class="item"><span class="mut">You receive</span><b>≈ ${f2(r)} ${b?'CXY':'TON'}</b></div><div class="item"><span class="mut">Rate (demo)</span><b>1 TON = ${RATE} CXY</b></div><div class="item"><span class="mut">Fee / slippage</span><b>0.3% / 0.5% (demo)</b></div><div class="demo">Preview only. No transaction is sent.</div><div class="grid2"><button class="btn gh" data-a="close">Cancel</button><button class="btn" data-a="confirm">Confirm</button></div>`);}
 function wd(){modal(`<h3>Withdraw CXY</h3><div class="demo">Demo rules: min 100 CXY, fee TBD. Final limits are not decided.</div><div class="row mut"><span>Available</span><b>${f2(S.app)} CXY</b></div><div class="row" style="margin:10px 0;gap:8px"><input id="wa" inputmode="decimal" placeholder="Amount"><button class="btn sm gh" data-a="wmax">MAX</button></div><div class="item"><span class="mut">Destination</span><b>${S.wallet?'UQBx…9fK2':'No wallet connected'}</b></div><button class="btn w" style="margin-top:10px" data-a="wconf">Confirm withdrawal</button>`);}
 /* ---- Events ---- */
@@ -84,9 +87,10 @@ case'tab':tab=v;close();render();break;
 case'notif':S.read=true;save();$('#dot').style.display='none';modal(`<h3>Notifications</h3><div class="item"><span>Welcome to CIXCIY. This is a demo.</span></div><div class="item"><span>Notifications will come from your backend later.</span></div><button class="btn w" data-a="close">Close</button>`);break;
 case'close':close();break;
 case'collect':{const u=unc();if(u<1)return toast('Nothing to collect yet');S.app+=u;S.start=now();act('Mining reward','+'+f2(u));toast('Collected '+f2(u)+' CXY');render();break;}
-case'lf':lf=v=='all'?v:+v;render();break;
+case'lf':lf=v=='all'?v:+v;pg=1;render();break;
+case'pg':pg=+v;mkLevels();$('#ll').scrollIntoView({behavior:'smooth'});break;
 case'ld':ld(+v);break;
-case'mine':{lf='all';lq='';render();setTimeout(()=>{const t=$('#lv'+lvl().n);t&&t.scrollIntoView({block:'center',behavior:'smooth'})},50);break;}
+case'mine':lf='all';lq='';pg=Math.ceil(lvl().n/20);render();setTimeout(()=>{const t=document.querySelector('.lv.cur');t&&t.scrollIntoView({block:'center',behavior:'smooth'})},50);break;
 case'checkin':S.checkin=day();S.app+=CHECKIN;act('Daily check-in','+'+f2(CHECKIN));toast('Check-in claimed: +'+CHECKIN+' CXY');render();break;
 case'task':{const s=S.tasks[v]||0;if(!s){toast('Verifying… (demo)');setTimeout(()=>{S.tasks[v]=1;save();tab=='tasks'&&render();toast('Task verified');},700);}else{S.tasks[v]=2;S.app+=TASKS[v][1];act('Task reward','+'+f2(TASKS[v][1]));toast('+'+TASKS[v][1]+' CXY claimed');render();}break;}
 case'flip':M.pay=M.pay=='TON'?'CXY':'TON';render();break;
@@ -101,7 +105,7 @@ case'wd':wd();break;
 case'wmax':$('#wa').value=Math.floor(S.app);break;
 case'wconf':{const x=parseFloat($('#wa').value);if(!S.wallet)return toast('Connect a wallet first');if(!(x>=100))return toast('Minimum is 100 CXY (demo)');if(x>S.app)return toast('Amount exceeds available balance');S.app-=x;S.wd.unshift({a:x,s:'Pending',d:'Just now'});act('Withdrawal','-'+f2(x),'Pending');close();toast('Withdrawal request created (demo)');render();break;}
 }});
-document.addEventListener('input',e=>{if(e.target.id=='lq'){lq=e.target.value.trim();mkLevels();}if(e.target.id=='pay'){M.amt=e.target.value;calc();}});
+document.addEventListener('input',e=>{if(e.target.id=='lq'){lq=e.target.value.trim();pg=1;mkLevels();}if(e.target.id=='pay'){M.amt=e.target.value;calc();}});
 document.addEventListener('change',e=>{if(e.target.id=='tk'){M.pay=e.target.value;render();}});
 setInterval(()=>{const u=$('#unc');if(u){u.textContent='+'+unc().toFixed(4);const s=Math.max(0,Math.floor((MAXH*36e5-(now()-S.start))/1e3));$('#mt').textContent=[s/3600|0,s%3600/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':');}const c=$('#cd');if(c&&S.checkin===day()){const m=new Date();m.setHours(24,0,0,0);const s=Math.floor((m-now())/1e3);c.textContent='Next check-in in '+[s/3600|0,s%3600/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':');}},1000);
 render();
