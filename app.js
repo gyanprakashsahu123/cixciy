@@ -1,17 +1,17 @@
 /* CIXCIY frontend demo — vanilla JS. ALL DATA IS DEMO. See README for backend integration points. */
 const tg=window.Telegram&&window.Telegram.WebApp;if(tg&&tg.ready){tg.ready();tg.expand&&tg.expand();} // TODO: Telegram init data -> backend auth
 const $=(q)=>document.querySelector(q),fmt=n=>Math.round(n).toLocaleString('en-US'),f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-/* ---- Level table: 300 levels. Anchors = your reference rows (L1-14, L101-108, L201-208); everything else is a demo estimate ---- */
-const R1=[[1,0,600],[2,116,690],[3,533,854],[4,1300,1066],[5,2447,1317],[6,3999,1602],[7,5972,1918],[8,8383,2260],[9,11245,2629],[10,14572,3021],[11,18373,3435],[12,22659,3871],[13,27440,4327],[14,32723,4802]];
-const R2=[[101,2911916,90258],[102,2976362,91606],[103,3041580,92961],[104,3107568,94323],[105,3174331,95691],[106,3241867,97066],[107,3310181,98447],[108,3379272,99835]];
-const R3=[[201,13379651,254191],[202,13527269,256095],[203,13675771,258004],[204,13825157,259918],[205,13975430,261836],[206,14126588,263760],[207,14278635,265688],[208,14431569,267620]];
+/* ---- Level table: 300 levels. Anchors = reference rows (screenshots, taken as-is: level 1 = 1,200/day) (L1-14, L101-108, L201-208); everything else is a demo estimate ---- */
+const R1=[[1,0,1200],[2,232,1380],[3,1066,1708],[4,2600,2132],[5,4894,2634],[6,7998,3204],[7,11944,3836],[8,16766,4520],[9,22490,5258],[10,29144,6042],[11,36746,6870],[12,45318,7742],[13,54880,8654],[14,65446,9604]];
+const R2=[[101,5823832,180516],[102,5952724,183212],[103,6083160,185922],[104,6215136,188646],[105,6348662,191382],[106,6483734,194132],[107,6620362,196894],[108,6758544,199670]];
+const R3=[[201,26759302,508382],[202,27054538,512190],[203,27351542,516008],[204,27650314,519836],[205,27950860,523672],[206,28253176,527520],[207,28557270,531376],[208,28863138,535240]];
 const H=[],D=[],ANCH=new Set();[R1,R2,R3].forEach(r=>r.forEach(x=>{H[x[0]]=x[1];D[x[0]]=x[2];ANCH.add(x[0]);}));
 const hm=(x0,x1,y0,y1,m0,m1,x)=>{const h=x1-x0,t=(x-x0)/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*y0+(t3-2*t2+t)*h*m0+(3*t2-2*t3)*y1+(t3-t2)*h*m1;};
 /* bridge(): smooth cubic curve through the per-level step sizes between two known blocks, scaled so it lands exactly on the next anchor */
 function bridge(X,p,q){const y0=X[p]-X[p-1],y1=X[q+1]-X[q],m0=y0-(X[p-1]-X[p-2]),m1=X[q+2]-X[q+1]-y1,r=[];let s=0;for(let n=p+1;n<=q;n++){const v=hm(p,q+1,y0,y1,m0,m1,n);r.push(v);s+=v;}const k=(X[q]-X[p])/s;let a=X[p];r.forEach((v,i)=>{a+=v*k;if(p+1+i<q)X[p+1+i]=a;});}
 /* tail(): continue the trend past the last anchor; c = change of step growth per level */
 function tail(X,p,q,c){let d=X[p]-X[p-1],sl=((X[p]-X[p-1])-(X[p-6]-X[p-7]))/6;for(let n=p+1;n<=q;n++){sl+=c;d+=sl;X[n]=X[n-1]+d;}}
-bridge(H,14,101);bridge(D,14,101);bridge(H,108,201);bridge(D,108,201);tail(H,208,300,1.15);tail(D,208,300,-0.021);
+bridge(H,14,101);bridge(D,14,101);bridge(H,108,201);bridge(D,108,201);tail(H,208,300,2.3);tail(D,208,300,-0.042);
 const MAXL=300,LV=H.slice(1).map((h,i)=>({n:i+1,h:Math.round(h),d:Math.round(D[i+1])}));
 const LG=[{n:'Quantum Initiate',c:'#55DDFF'},{n:'Photon Vanguard',c:'#168BD1'},{n:'Nebula Sentinel',c:'#8065C9'}];
 const lgOf=n=>Math.ceil(n/100)-1,LINK='https://t.me/CIXCIY_bot?start=ref_demo123',CHECKIN=50,MAXH=8,RATE=250,FEE=0.003;
@@ -20,8 +20,8 @@ const ic=k=>`<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
 const TABS=['home','levels','tasks','market','crew','wallet'],NAMES={home:'Home',levels:'Levels',tasks:'Tasks',market:'Market',crew:'Crew',wallet:'Wallet'};
 /* ---- State (localStorage) ---- */
 const now=()=>Date.now(),day=()=>new Date().toDateString();
-const def={wallet:false,onchain:14572,app:12840.5,start:now()-3.2*36e5,checkin:null,tasks:{},acts:[
-{t:'Mining reward',a:'+3,021.00',s:'Completed',d:'Today'},{t:'Daily check-in',a:'+50.00',s:'Completed',d:'Yesterday'},{t:'Task reward',a:'+250.00',s:'Completed',d:'2 days ago'},{t:'Deposit',a:'+1,000.00',s:'Pending',d:'3 days ago'},{t:'Withdrawal',a:'-500.00',s:'Failed',d:'5 days ago'}],wd:[{a:500,s:'Failed',d:'5 days ago'}],read:false};
+const def={wallet:false,onchain:29144,app:12840.5,start:now()-3.2*36e5,checkin:null,tasks:{},acts:[
+{t:'Mining reward',a:'+6,042.00',s:'Completed',d:'Today'},{t:'Daily check-in',a:'+50.00',s:'Completed',d:'Yesterday'},{t:'Task reward',a:'+250.00',s:'Completed',d:'2 days ago'},{t:'Deposit',a:'+1,000.00',s:'Pending',d:'3 days ago'},{t:'Withdrawal',a:'-500.00',s:'Failed',d:'5 days ago'}],wd:[{a:500,s:'Failed',d:'5 days ago'}],read:false};
 let S=Object.assign({},def,(()=>{try{return JSON.parse(localStorage.getItem('cxy')||'{}')}catch(_){return{}}})()),tab='home',lf='all',lq='',pg=1;
 const save=()=>{try{localStorage.setItem('cxy',JSON.stringify(S))}catch(_){}};
 const hold=()=>S.wallet?S.onchain:0;
@@ -44,7 +44,7 @@ home(){const l=lvl(),nx=LV[l.n]||l,pr=nx===l?100:Math.min(100,(hold()-l.h)/(nx.h
 return `<section class="card"><span class="mut">Total app balance</span><div class="bal">${tok}<span>${f2(S.app)}</span><span class="unit">CXY</span></div><span class="mut" style="font-size:11px">Demo data</span></section>
 <section class="card mine"><img class="art" src="assets/cixciy-logo.jpg" alt="CIXCIY"><div class="mc"><div class="row" style="justify-content:flex-start;gap:12px"><div class="ico sq">${ic('home')}</div><div class="col" style="gap:0"><h3>Mining</h3><span class="ok st">● Running</span></div></div>
 <div class="big"><span id="unc">+${u.toFixed(4)}</span><span class="unit pu">CXY</span></div><div class="mut tm">${ic('levels')}<span>Mining pauses in <b id="mt"></b></span></div><button class="btn grad w" data-a="collect">Collect CXY</button></div></section>
-<div class="tri"><div class="stat">${ic('levels')}<span class="mut">Hourly speed</span><b class="gr">${f2(rate())}</b><small>CXY/h</small></div><div class="stat">${ic('market')}<span class="mut">Level boost</span><b class="gr">×${(l.d/600).toFixed(2)}</b><small>vs level 1</small></div><div class="stat">${ic('tasks')}<span class="mut">Daily output</span><b class="gr">${fmt(l.d)}</b><small>CXY/day</small></div></div>
+<div class="tri"><div class="stat">${ic('levels')}<span class="mut">Hourly speed</span><b class="gr">${f2(rate())}</b><small>CXY/h</small></div><div class="stat">${ic('market')}<span class="mut">Level boost</span><b class="gr">×${(l.d/1200).toFixed(2)}</b><small>vs level 1</small></div><div class="stat">${ic('tasks')}<span class="mut">Daily output</span><b class="gr">${fmt(l.d)}</b><small>CXY/day</small></div></div>
 <section class="card"><div class="row" style="justify-content:flex-start;gap:12px"><div class="ico sq">${ic('market')}</div><div class="col" style="gap:0"><h3>Production</h3><b>${fmt(l.d)} CXY / day</b></div></div>
 <svg class="cs" viewBox="0 0 320 120" preserveAspectRatio="none"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55DDFF" stop-opacity=".45"/><stop offset="1" stop-color="#55DDFF" stop-opacity="0"/></linearGradient></defs><path d="M0,30H320M0,60H320M0,90H320" stroke="rgba(145,171,196,.2)" stroke-dasharray="4 4"/><path d="${ln}L320,120L0,120Z" fill="url(#gd)" stroke="none"/><path d="${ln}" stroke="#55DDFF" stroke-width="2.5"/></svg><div class="row mut ax"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></section>
 <button class="card lvc" data-a="tab" data-v="levels"><svg class="hx" viewBox="0 0 60 60"><polygon points="30,3 55,17 55,43 30,57 5,43 5,17" fill="#0B1425" stroke="${g.c}" stroke-width="3"/><text x="30" y="37" text-anchor="middle" fill="#fff" font-size="22" font-weight="700" stroke="none" style="fill:#fff">${l.n}</text></svg><div class="col" style="flex:1;gap:2px"><div class="row"><b>${nx===l?'Max level':'Next level: '+nx.n}</b><span class="mut">${fmt(hold())} / ${fmt(nx.h)} CXY</span></div><div class="bar"><i style="width:${pr}%"></i></div><span class="mut">${g.n} · hold ${fmt(nx.h)} CXY on-chain to reach level ${nx.n}</span></div>${ic('levels').replace(/<svg/,'<svg style="display:none"')}<span class="cv">›</span></button>
